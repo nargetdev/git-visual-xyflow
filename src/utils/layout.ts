@@ -75,6 +75,7 @@ export function layoutCommitGraph(
       data: {
         commit,
         onRefClick,
+        highlighted: false,
       },
       targetPosition: isHorizontal ? 'left' : 'top',
       sourcePosition: isHorizontal ? 'right' : 'bottom',

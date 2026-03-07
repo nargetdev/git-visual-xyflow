@@ -29,12 +29,18 @@ function formatDate(iso: string): string {
 }
 
 function CommitNodeComponent({ data }: NodeProps) {
-  const { commit, onRefClick } = data as unknown as CommitNodeData;
+  const { commit, onRefClick, highlighted } = data as unknown as CommitNodeData;
   const hasNotes = !!commit.notes;
   const hasBranches = commit.branches.length > 0;
 
+  const classes = [
+    'commit-node',
+    hasNotes && 'has-notes',
+    highlighted && 'search-hit',
+  ].filter(Boolean).join(' ');
+
   return (
-    <div className={`commit-node ${hasNotes ? 'has-notes' : ''}`}>
+    <div className={classes}>
       <Handle type="target" position={Position.Top} className="handle" />
 
       <div className="commit-header">

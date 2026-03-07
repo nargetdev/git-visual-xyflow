@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ReactFlow,
+  ReactFlowProvider,
   Background,
   Controls,
   MiniMap,
   Panel,
   useNodesState,
   useEdgesState,
+  useReactFlow,
   type NodeTypes,
   BackgroundVariant,
 } from '@xyflow/react';
@@ -15,14 +17,29 @@ import '@xyflow/react/dist/style.css';
 import CommitNodeComponent from './components/CommitNode';
 import FilePreview from './components/FilePreview';
 import { layoutCommitGraph, type LayoutDirection } from './utils/layout';
-import type { GitGraphData } from './types';
+import type { CommitData, CommitNodeData, GitGraphData } from './types';
 import './App.css';
 
 const nodeTypes: NodeTypes = {
   commit: CommitNodeComponent,
 };
 
-export default function App() {
+function commitMatchesQuery(commit: CommitData, q: string): boolean {
+  const lower = q.toLowerCase();
+  if (commit.shortHash.toLowerCase().includes(lower)) return true;
+  if (commit.message.toLowerCase().includes(lower)) return true;
+  if (commit.author.toLowerCase().includes(lower)) return true;
+  if (commit.branches.some((b) => b.toLowerCase().includes(lower))) return true;
+  if (commit.notes) {
+    if (commit.notes.keywords.some((k) => k.toLowerCase().includes(lower))) return true;
+    if (commit.notes.refs.some((r) => r.toLowerCase().includes(lower))) return true;
+    if (commit.notes.body.toLowerCase().includes(lower)) return true;
+  }
+  return false;
+}
+
+function FlowInner() {
+  const { setCenter, getNode } = useReactFlow<CommitNodeData>();
   const [graphData, setGraphData] = useState<GitGraphData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -35,6 +52,11 @@ export default function App() {
     path: string;
     commit: string;
   } | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [matchIds, setMatchIds] = useState<string[]>([]);
+  const [matchIdx, setMatchIdx] = useState(0);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
@@ -76,6 +98,47 @@ export default function App() {
     setEdges(e);
   }, [graphData, direction, onRefClick, setNodes, setEdges]);
 
+  // Recompute matches when query or graph data changes
+  useEffect(() => {
+    if (!graphData || !searchQuery.trim()) {
+      setMatchIds([]);
+      setMatchIdx(0);
+      return;
+    }
+    const ids = graphData.commits
+      .filter((c) => commitMatchesQuery(c, searchQuery.trim()))
+      .map((c) => c.hash);
+    setMatchIds(ids);
+    setMatchIdx(0);
+  }, [searchQuery, graphData]);
+
+  // Navigate viewport to the current match & highlight matched nodes
+  useEffect(() => {
+    const currentMatchId = matchIds[matchIdx] ?? null;
+
+    setNodes((prev) =>
+      prev.map((n) => {
+        const d = n.data as CommitNodeData;
+        const shouldHighlight = matchIds.includes(n.id);
+        if (d.highlighted === shouldHighlight) return n;
+        return { ...n, data: { ...d, highlighted: shouldHighlight } };
+      })
+    );
+
+    if (!currentMatchId) return;
+    const node = getNode(currentMatchId);
+    if (!node) return;
+
+    const x = node.position.x + (node.measured?.width ?? 280) / 2;
+    const y = node.position.y + (node.measured?.height ?? 70) / 2;
+    setCenter(x, y, { zoom: 1.1, duration: 400 });
+  }, [matchIds, matchIdx, setNodes, setCenter, getNode]);
+
+  const advanceMatch = useCallback(() => {
+    if (matchIds.length === 0) return;
+    setMatchIdx((prev) => (prev + 1) % matchIds.length);
+  }, [matchIds]);
+
   const commitStats = useMemo(() => {
     if (!graphData) return null;
     const total = graphData.commits.length;
@@ -110,6 +173,35 @@ export default function App() {
 
         <Panel position="top-left" className="control-panel">
           <div className="panel-title">Git Visual</div>
+
+          <div className="panel-row search-row">
+            <input
+              ref={searchRef}
+              className="panel-input search-input"
+              type="text"
+              placeholder="Search keywords, messages, authors..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  advanceMatch();
+                }
+                if (e.key === 'Escape') {
+                  setSearchQuery('');
+                  searchRef.current?.blur();
+                }
+              }}
+            />
+            {matchIds.length > 0 && (
+              <span className="search-count">
+                {matchIdx + 1}/{matchIds.length}
+              </span>
+            )}
+            {searchQuery && matchIds.length === 0 && (
+              <span className="search-count no-match">0</span>
+            )}
+          </div>
 
           <div className="panel-row">
             <input
@@ -199,5 +291,13 @@ export default function App() {
         />
       )}
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ReactFlowProvider>
+      <FlowInner />
+    </ReactFlowProvider>
   );
 }

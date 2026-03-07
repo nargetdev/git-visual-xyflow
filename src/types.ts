@@ -27,6 +27,7 @@ export interface GitGraphData {
 export interface CommitNodeData extends Record<string, unknown> {
   commit: CommitData;
   onRefClick: (ref: string, commitHash: string) => void;
+  highlighted: boolean;
 }
 
 export type CommitNode = Node<CommitNodeData, 'commit'>;
