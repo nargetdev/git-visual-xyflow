@@ -99,7 +99,7 @@ export function getCommits(
 ): GitGraphData {
   const absPath = path.resolve(repoPath);
 
-  const branchArg = branch || '--all';
+  const branchArg = branch || '--all --not --glob=refs/notes/*';
   const SEP = '@@GV_SEP@@';
   const END = '@@GV_END@@';
 
