@@ -24,6 +24,16 @@ npm run dev           # starts backend (port 3777) + frontend (port 5173)
 
 Open <http://localhost:5173>.
 
+## Command Line Arguments
+
+You can pass arguments to the backend server to configure its behavior:
+
+| Argument | Environment Variable | Default | Description |
+|---|---|---|---|
+| `--repo-to-visualize` | `GIT_REPO` / `npm_config_repo_to_visualize` | Current working directory | The path to the Git repository to be visualized. |
+| `--repo-git-pull-polling-interval-ms` | `REPO_GIT_PULL_POLLING_INTERVAL_MS` | `500ms` | The polling interval at which the daemon executes a `git fetch --all` to pick up remote updates. Set to `0` to disable background pulling. |
+| `--repo-ssh-key-path` | `REPO_SSH_KEY_PATH` | none | Optional path to an SSH private key to use for authenticating git operations with remote repositories (e.g. `~/.ssh/arch__26.06.04`). |
+
 ## Git Notes Format
 
 Annotate commits with structured notes:

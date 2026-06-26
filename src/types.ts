@@ -11,6 +11,7 @@ export interface CommitData {
   hash: string;
   shortHash: string;
   message: string;
+  description?: string;
   author: string;
   date: string;
   parents: string[];

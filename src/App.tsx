@@ -17,7 +17,7 @@ import '@xyflow/react/dist/style.css';
 import CommitNodeComponent from './components/CommitNode';
 import FilePreview from './components/FilePreview';
 import { layoutCommitGraph, type LayoutDirection } from './utils/layout';
-import type { CommitData, CommitNodeData, GitGraphData } from './types';
+import type { CommitData, CommitNodeData, GitGraphData, CommitNode, CommitEdge } from './types';
 import './App.css';
 
 const nodeTypes: NodeTypes = {
@@ -39,7 +39,7 @@ function commitMatchesQuery(commit: CommitData, q: string): boolean {
 }
 
 function FlowInner() {
-  const { setCenter, getNode } = useReactFlow<CommitNodeData>();
+  const { setCenter, getNode } = useReactFlow<CommitNode, CommitEdge>();
   const [graphData, setGraphData] = useState<GitGraphData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -47,6 +47,29 @@ function FlowInner() {
   const [limit, setLimit] = useState(80);
   const [repoPath, setRepoPath] = useState('');
   const [repoInput, setRepoInput] = useState('');
+  const [showPanels, setShowPanels] = useState(true);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const activeEl = document.activeElement;
+      if (
+        activeEl &&
+        (activeEl.tagName === 'INPUT' ||
+          activeEl.tagName === 'TEXTAREA' ||
+          activeEl.getAttribute('contenteditable') === 'true')
+      ) {
+        return;
+      }
+
+      if (e.key === 'h' || e.key === 'H') {
+        e.preventDefault();
+        setShowPanels((prev) => !prev);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const [previewFile, setPreviewFile] = useState<{
     path: string;
@@ -58,8 +81,8 @@ function FlowInner() {
   const [matchIdx, setMatchIdx] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const [nodes, setNodes, onNodesChange] = useNodesState([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+  const [nodes, setNodes, onNodesChange] = useNodesState<CommitNode>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<CommitEdge>([]);
 
   const onRefClick = useCallback((ref: string, commitHash: string) => {
     setPreviewFile({ path: ref, commit: commitHash });
@@ -86,6 +109,36 @@ function FlowInner() {
   useEffect(() => {
     fetchCommits();
   }, [fetchCommits]);
+
+  useEffect(() => {
+    // Set up a silent periodic background poll to fetch new commits
+    const interval = setInterval(() => {
+      const fetchCommitsSilent = async () => {
+        try {
+          const params = new URLSearchParams({ limit: String(limit) });
+          if (repoPath) params.set('repo', repoPath);
+
+          const res = await fetch(`/api/commits?${params}`);
+          if (res.ok) {
+            const data: GitGraphData = await res.json();
+            // Deep compare to avoid unnecessary state updates & re-layouts
+            setGraphData((prev) => {
+              if (JSON.stringify(prev) !== JSON.stringify(data)) {
+                return data;
+              }
+              return prev;
+            });
+          }
+        } catch {
+          // Ignore polling errors
+        }
+      };
+
+      fetchCommitsSilent();
+    }, 2000);
+
+    return () => clearInterval(interval);
+  }, [limit, repoPath]);
 
   useEffect(() => {
     if (!graphData?.commits.length) return;
@@ -162,17 +215,46 @@ function FlowInner() {
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#334155" />
         <Controls position="bottom-right" />
-        <MiniMap
-          nodeColor={(node) => {
-            const data = node.data as { commit?: { notes?: unknown } } | undefined;
-            return data?.commit?.notes ? '#6366f1' : '#334155';
-          }}
-          maskColor="rgba(15, 23, 42, 0.7)"
-          style={{ background: '#1e293b' }}
-        />
+        {showPanels && (
+          <MiniMap
+            nodeColor={(node) => {
+              const data = node.data as { commit?: { notes?: unknown } } | undefined;
+              return data?.commit?.notes ? '#6366f1' : '#334155';
+            }}
+            maskColor="rgba(15, 23, 42, 0.7)"
+            style={{ background: '#1e293b' }}
+          />
+        )}
 
-        <Panel position="top-left" className="control-panel">
-          <div className="panel-title">Git Visual</div>
+        {showPanels && (
+          <Panel position="top-left" className="control-panel">
+            <div className="panel-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="panel-title">Git Visual</div>
+              <button
+                onClick={() => setShowPanels(false)}
+                title="Hide UI (Press H)"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#64748b',
+                  cursor: 'pointer',
+                  fontSize: '14px',
+                  padding: '2px 6px',
+                  borderRadius: '4px',
+                  transition: 'color 0.15s, background-color 0.15s',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.color = '#ef4444';
+                  e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.color = '#64748b';
+                  e.currentTarget.style.backgroundColor = 'transparent';
+                }}
+              >
+                ✕
+              </button>
+            </div>
 
           <div className="panel-row search-row">
             <input
@@ -267,6 +349,26 @@ function FlowInner() {
             </div>
           )}
         </Panel>
+        )}
+
+        {!showPanels && (
+          <Panel position="top-left">
+            <button
+              className="panel-btn"
+              onClick={() => setShowPanels(true)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 12px',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+              }}
+              title="Show Panels (Press H)"
+            >
+              <span>👁️</span> Show UI (H)
+            </button>
+          </Panel>
+        )}
 
         {loading && (
           <Panel position="top-center" className="status-panel">

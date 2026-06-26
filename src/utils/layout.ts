@@ -7,6 +7,9 @@ const NOTE_HEIGHT_PER_LINE = 22;
 
 function estimateNodeHeight(commit: CommitData): number {
   let height = BASE_NODE_HEIGHT;
+  if (commit.description) {
+    height += NOTE_HEIGHT_PER_LINE * 2;
+  }
   if (commit.notes) {
     if (commit.notes.keywords.length > 0) height += NOTE_HEIGHT_PER_LINE;
     if (commit.notes.refs.length > 0)

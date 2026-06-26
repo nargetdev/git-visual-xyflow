@@ -1,0 +1,24 @@
+
+> git-visual-xyflow@0.1.0 dev
+> concurrently -n server,client -c blue,green "tsx watch server/index.ts" "vite"
+
+[client] 
+[client]   VITE v6.4.1  ready in 88 ms
+[client] 
+[client]   ➜  Local:   http://localhost:5173/
+[client]   ➜  Network: use --host to expose
+[server] (node:176157) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+[server] (Use `node --trace-deprecation ...` to show where the warning was created)
+[server] [git-visual] server listening on http://localhost:3777
+[server] [git-visual] default repo: /home/soma/git-lan-mirrors/validation_at_pi4__gphoto2-rs
+[server] [git-visual] using SSH key for fetch: /home/soma/.ssh/arch__26.06.04
+[server] [git-visual] starting background git fetch polling every 500ms on repo: /home/soma/git-lan-mirrors/validation_at_pi4__gphoto2-rs
+[server] [git-visual] git fetch:
+[server] From id2-rpi4:validation_at_pi4__gphoto2-rs
+[server]    0ad1c40..0f34c7a  main       -> origin/main
+[server] [git-visual] git fetch:
+[server] From id2-rpi4:validation_at_pi4__gphoto2-rs
+[server]  * [new branch]      nathan/testview -> origin/nathan/testview
+[server] [git-visual] git fetch:
+[server] From id2-rpi4:validation_at_pi4__gphoto2-rs
+[server]    0f34c7a..ecf472d  nathan/testview -> origin/nathan/testview

@@ -12,6 +12,7 @@ export interface CommitData {
   hash: string;
   shortHash: string;
   message: string;
+  description?: string;
   author: string;
   date: string;
   parents: string[];
@@ -107,6 +108,7 @@ export function getCommits(
     '%H',     // hash
     '%h',     // short hash
     '%s',     // subject
+    '%b',     // body (description)
     '%an',    // author name
     '%ai',    // author date ISO
     '%P',     // parent hashes (space-separated)
@@ -146,10 +148,11 @@ export function getCommits(
     const hash = fields[0] || '';
     const shortHash = fields[1] || '';
     const message = fields[2] || '';
-    const author = fields[3] || '';
-    const date = fields[4] || '';
-    const parents = (fields[5] || '').split(' ').filter(Boolean);
-    const refsRaw = fields[6] || '';
+    const description = fields[3] || '';
+    const author = fields[4] || '';
+    const date = fields[5] || '';
+    const parents = (fields[6] || '').split(' ').filter(Boolean);
+    const refsRaw = fields[7] || '';
     const branches = refsRaw
       .split(',')
       .map((r) => r.trim())
@@ -159,6 +162,7 @@ export function getCommits(
       hash,
       shortHash,
       message,
+      description: description.trim(),
       author,
       date,
       parents,

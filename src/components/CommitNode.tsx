@@ -58,6 +58,12 @@ function CommitNodeComponent({ data }: NodeProps) {
         {commit.message}
       </div>
 
+      {commit.description && (
+        <div className="commit-description" title={commit.description}>
+          {commit.description}
+        </div>
+      )}
+
       <div className="commit-meta">
         <span className="commit-author">{commit.author}</span>
         <span className="commit-date">{formatDate(commit.date)}</span>
