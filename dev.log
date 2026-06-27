@@ -22,3 +22,8 @@
 [server] [git-visual] git fetch:
 [server] From id2-rpi4:validation_at_pi4__gphoto2-rs
 [server]    0f34c7a..ecf472d  nathan/testview -> origin/nathan/testview
+[server] [git-visual] git fetch:
+[server] From id2-rpi4:validation_at_pi4__gphoto2-rs
+[server]    0f34c7a..2bd2461  main       -> origin/main
+[server] tsx watch server/index.ts exited with code SIGHUP
+[client] vite exited with code SIGHUP
